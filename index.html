@@ -1,0 +1,379 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>宿舍绿植急救室</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif;
+      background: #f0f7f2;
+      color: #2d3a2e;
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      padding: 20px 12px 40px;
+    }
+    .app {
+      width: 100%;
+      max-width: 480px;
+      background: #ffffff;
+      border-radius: 24px;
+      box-shadow: 0 8px 30px rgba(60, 110, 70, 0.12);
+      padding: 24px 20px 28px;
+    }
+    h1 {
+      font-size: 22px;
+      font-weight: 600;
+      color: #2f6b3a;
+      text-align: center;
+      margin-bottom: 4px;
+    }
+    .subtitle {
+      text-align: center;
+      font-size: 13px;
+      color: #7a8f7d;
+      margin-bottom: 20px;
+    }
+    .section-label {
+      font-size: 14px;
+      font-weight: 600;
+      color: #3d6b48;
+      margin: 18px 0 8px;
+    }
+    .chips { display: flex; flex-wrap: wrap; gap: 8px; }
+    .chip {
+      padding: 10px 14px;
+      border-radius: 20px;
+      border: 1.5px solid #d4e6d8;
+      background: #f7fbf8;
+      font-size: 14px;
+      cursor: pointer;
+      transition: all 0.15s;
+      user-select: none;
+    }
+    .chip.active {
+      background: #3d8b50;
+      color: #fff;
+      border-color: #3d8b50;
+    }
+    .chip:active { transform: scale(0.96); }
+    button.primary {
+      width: 100%;
+      margin-top: 24px;
+      padding: 15px;
+      border: none;
+      border-radius: 16px;
+      background: #3d8b50;
+      color: #fff;
+      font-size: 16px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.15s;
+    }
+    button.primary:disabled {
+      background: #b8d4bf;
+      cursor: not-allowed;
+    }
+    button.primary:not(:disabled):active { background: #2f6b3a; }
+    .result-card {
+      margin-top: 22px;
+      padding: 18px 16px;
+      border-radius: 16px;
+      background: #f5faf6;
+      border: 1px solid #dcebe0;
+      display: none;
+    }
+    .result-card.show { display: block; }
+    .result-item {
+      margin-bottom: 14px;
+    }
+    .result-item:last-child { margin-bottom: 0; }
+    .result-item .tag {
+      display: inline-block;
+      font-size: 12px;
+      font-weight: 600;
+      padding: 3px 10px;
+      border-radius: 10px;
+      margin-bottom: 5px;
+    }
+    .tag.reason { background: #fdecea; color: #b23b2e; }
+    .tag.today { background: #e6f4ea; color: #2f6b3a; }
+    .tag.watch { background: #eef2fd; color: #3b4fa0; }
+    .result-item p {
+      font-size: 14px;
+      line-height: 1.65;
+      color: #3a4a3c;
+      white-space: pre-wrap;
+    }
+    .followup {
+      margin-top: 16px;
+      display: none;
+    }
+    .followup.show { display: block; }
+    .followup input {
+      width: 100%;
+      padding: 12px 14px;
+      border-radius: 12px;
+      border: 1.5px solid #d4e6d8;
+      font-size: 14px;
+      outline: none;
+      background: #fff;
+    }
+    .followup input:focus { border-color: #3d8b50; }
+    .followup button {
+      margin-top: 8px;
+      width: 100%;
+      padding: 12px;
+      border-radius: 12px;
+      border: none;
+      background: #eef5ef;
+      color: #2f6b3a;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .followup-answer {
+      margin-top: 12px;
+      padding: 12px 14px;
+      border-radius: 12px;
+      background: #fff;
+      border: 1px solid #dcebe0;
+      font-size: 14px;
+      line-height: 1.65;
+      color: #3a4a3c;
+      display: none;
+      white-space: pre-wrap;
+    }
+    .followup-answer.show { display: block; }
+    .footer-note {
+      margin-top: 22px;
+      font-size: 11px;
+      color: #9aaa9d;
+      text-align: center;
+      line-height: 1.5;
+    }
+    .loading {
+      display: none;
+      text-align: center;
+      font-size: 13px;
+      color: #7a8f7d;
+      margin-top: 14px;
+    }
+    .loading.show { display: block; }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <h1>🌱 绿植急救室</h1>
+    <p class="subtitle">宿舍养绿植，先选植物和症状，10 秒获得可执行建议</p>
+
+    <div class="section-label">① 选择植物</div>
+    <div class="chips" id="plantChips">
+      <span class="chip" data-value="绿萝">绿萝</span>
+      <span class="chip" data-value="多肉">多肉</span>
+      <span class="chip" data-value="吊兰">吊兰</span>
+      <span class="chip" data-value="薄荷">薄荷</span>
+      <span class="chip" data-value="其他">其他</span>
+    </div>
+
+    <div class="section-label">② 选择症状</div>
+    <div class="chips" id="symptomChips">
+      <span class="chip" data-value="叶子发黄">叶子发黄</span>
+      <span class="chip" data-value="烂根/发黑">烂根 / 发黑</span>
+      <span class="chip" data-value="叶尖干枯">叶尖干枯</span>
+      <span class="chip" data-value="叶片耷拉/发软">叶片耷拉 / 发软</span>
+      <span class="chip" data-value="长小飞虫">长小飞虫</span>
+      <span class="chip" data-value="不长新叶">不长新叶</span>
+    </div>
+
+    <button class="primary" id="diagnoseBtn" disabled>急救诊断</button>
+    <div class="loading" id="loading">正在生成建议，请稍候…</div>
+
+    <div class="result-card" id="resultCard">
+      <div class="result-item">
+        <span class="tag reason">最可能的原因</span>
+        <p id="reasonText"></p>
+      </div>
+      <div class="result-item">
+        <span class="tag today">今天能做的一件事</span>
+        <p id="todayText"></p>
+      </div>
+      <div class="result-item">
+        <span class="tag watch">一周内观察什么</span>
+        <p id="watchText"></p>
+      </div>
+
+      <div class="followup" id="followup">
+        <input id="followupInput" placeholder="还想追问？例如：没有多菌灵怎么办？" />
+        <button id="followupBtn">再问一句</button>
+        <div class="followup-answer" id="followupAnswer"></div>
+      </div>
+    </div>
+
+    <p class="footer-note">
+      建议基于常见宿舍养护经验生成，仅供参考。<br />
+      本页面为《人工智能基础与应用》课程作业，API Key 仅供演示。
+    </p>
+  </div>
+
+  <script>
+    // ============================================================
+    // ⚠️ 请替换为你自己的通义千问 / DashScope API Key
+    // 申请地址：https://platform.qianwenai.com/
+    // ============================================================
+    const API_KEY = "sk-ws-H.XIRPPEX.1UBZ.MEUCIQDssl1gIRcnGWCstgR7IpQXZXY86G-b21Jy8GM-Q8mVxwIgGiwINezrsmUiVw-uJPOZ-5CaMkNr7MVW5CdjTYCaW_E";
+    const API_URL =
+      "https://dashscope.aliyuncs.com/api/v1/services/aigc/text-generation/generation";
+
+    const PLANT_KNOWLEDGE = `
+    常见宿舍绿植养护要点（用于约束回答，使其具体、不过度泛化）：
+    - 绿萝：喜半阴、怕暴晒；怕积水烂根，也怕长期干旱；黄叶常见原因是浇水过多、光照不当或新环境适应期。严重黄叶时应控水、通风、给散射光。
+    - 多肉：耐旱怕涝；烂根核心处理是停水、脱盆、清腐根、多菌灵浸泡、换高颗粒土（颗粒占比50%以上），晾干后上盆，后期“干透浇透”。
+    - 吊兰：喜湿润半阴；叶尖干枯常见原因是空气干燥、阳光过烈、盆土积水导致须根腐烂，或长期未换盆根系老化。可剪枯叶、喷水增湿、检查盆底是否积水。
+    - 薄荷：喜光、需水量大；黄叶常见原因是浇水过多积水烂根、长期缺水、光照不足或空气干燥。先摘黄叶，再根据原因调整浇水、光照和通风。
+    回答时要结合植物和症状给具体动作，不要只说“适量浇水、保持通风”这类空话。
+    `;
+
+    let selectedPlant = "";
+    let selectedSymptom = "";
+    let lastDiagnosisContext = "";
+
+    const plantChips = document.querySelectorAll("#plantChips .chip");
+    const symptomChips = document.querySelectorAll("#symptomChips .chip");
+    const diagnoseBtn = document.getElementById("diagnoseBtn");
+    const resultCard = document.getElementById("resultCard");
+    const loading = document.getElementById("loading");
+    const followup = document.getElementById("followup");
+    const followupBtn = document.getElementById("followupBtn");
+    const followupInput = document.getElementById("followupInput");
+    const followupAnswer = document.getElementById("followupAnswer");
+
+    function bindChips(chips, onSelect) {
+      chips.forEach((chip) => {
+        chip.addEventListener("click", () => {
+          chips.forEach((c) => c.classList.remove("active"));
+          chip.classList.add("active");
+          onSelect(chip.dataset.value);
+          diagnoseBtn.disabled = !(selectedPlant && selectedSymptom);
+        });
+      });
+    }
+
+    bindChips(plantChips, (v) => (selectedPlant = v));
+    bindChips(symptomChips, (v) => (selectedSymptom = v));
+
+    async function callQwen(prompt) {
+      const res = await fetch(API_URL, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${API_KEY}`,
+        },
+        body: JSON.stringify({
+          model: "qwen-turbo",
+          input: {
+            messages: [{ role: "user", content: prompt }],
+          },
+          parameters: { result_format: "message" },
+        }),
+      });
+      if (!res.ok) {
+        throw new Error("API 请求失败：" + res.status);
+      }
+      const data = await res.json();
+      const text =
+        data?.output?.choices?.[0]?.message?.content ??
+        data?.output?.text ??
+        "";
+      if (!text) throw new Error("API 返回内容为空");
+      return text.trim();
+    }
+
+    function parseDiagnosis(text) {
+      const reason =
+        (text.match(/【最可能的原因】([\s\S]*?)(?=【|$)/) || [])[1]?.trim() ||
+        "未明确给出原因。";
+      const today =
+        (text.match(/【今天能做的一件事】([\s\S]*?)(?=【|$)/) || [])[1]?.trim() ||
+        "未明确给出今日动作。";
+      const watch =
+        (text.match(/【一周内观察什么】([\s\S]*?)(?=【|$)/) || [])[1]?.trim() ||
+        "未明确给出观察重点。";
+      return { reason, today, watch };
+    }
+
+    diagnoseBtn.addEventListener("click", async () => {
+      diagnoseBtn.disabled = true;
+      loading.classList.add("show");
+      resultCard.classList.remove("show");
+      followup.classList.remove("show");
+      followupAnswer.classList.remove("show");
+      followupAnswer.textContent = "";
+
+      const prompt = `你是一个宿舍绿植急救顾问，服务对象是在宿舍养绿植的大学生。
+${PLANT_KNOWLEDGE}
+
+用户的情况：
+- 植物：${selectedPlant}
+- 症状：${selectedSymptom}
+
+请严格按以下格式输出，不要输出多余内容：
+【最可能的原因】一句话，不超过30字。
+【今天能做的一件事】具体动作，带量或带步骤，不超过50字。只给今天就能执行的一个动作，不要列清单。
+【一周内观察什么】不超过30字，告诉用户观察什么来判断是否好转。
+
+注意：建议要符合该植物的习性，不要给出“适量浇水”这类无法执行的空话。`;
+
+      try {
+        const raw = await callQwen(prompt);
+        const { reason, today, watch } = parseDiagnosis(raw);
+        document.getElementById("reasonText").textContent = reason;
+        document.getElementById("todayText").textContent = today;
+        document.getElementById("watchText").textContent = watch;
+        lastDiagnosisContext = `植物：${selectedPlant}；症状：${selectedSymptom}；原因：${reason}；今日建议：${today}`;
+        resultCard.classList.add("show");
+        followup.classList.add("show");
+      } catch (err) {
+        document.getElementById("reasonText").textContent =
+          "生成失败，请检查网络或 API Key 后重试。";
+        document.getElementById("todayText").textContent = err.message;
+        document.getElementById("watchText").textContent = "";
+        resultCard.classList.add("show");
+      } finally {
+        loading.classList.remove("show");
+        diagnoseBtn.disabled = false;
+      }
+    });
+
+    followupBtn.addEventListener("click", async () => {
+      const q = followupInput.value.trim();
+      if (!q) return;
+      followupBtn.disabled = true;
+      followupBtn.textContent = "思考中…";
+      followupAnswer.classList.remove("show");
+
+      const prompt = `你是一个宿舍绿植急救顾问。刚才用户的情况是：
+${lastDiagnosisContext}
+
+用户现在追问：${q}
+
+请用不超过80字回答，直接给可执行的动作或判断，不要重复已给过的信息，不要输出格式化标签。`;
+
+      try {
+        const ans = await callQwen(prompt);
+        followupAnswer.textContent = ans;
+        followupAnswer.classList.add("show");
+        followupInput.value = "";
+      } catch (err) {
+        followupAnswer.textContent = "追问失败：" + err.message;
+        followupAnswer.classList.add("show");
+      } finally {
+        followupBtn.disabled = false;
+        followupBtn.textContent = "再问一句";
+      }
+    });
+  </script>
+</body>
+</html>
