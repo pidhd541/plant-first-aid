@@ -220,13 +220,10 @@
 
   <script>
     // ============================================================
-    // ⚠️ 请替换为你自己的通义千问 / DashScope API Key
-    // 申请地址：https://platform.qianwenai.com/
+    // ⚠️ 注意：这里请换成你在【硅基流动】申请的 API Key
     // ============================================================
-    const API_KEY = "sk-ws-H.XIRPPEX.1UBZ.MEUCIQDssl1gIRcnGWCstgR7IpQXZXY86G-b21Jy8GM-Q8mVxwIgGiwINezrsmUiVw-uJPOZ-5CaMkNr7MVW5CdjTYCaW_E";
-    const API_URL =
-      "https://dashscope.aliyuncs.com/api/v1/services/aigc/text-generation/generation";
-
+    const API_KEY = "sk-gdqlggkthfwmvmjmnhvimxavuzpvludrqvzqmosnxovtfyby"; 
+    
     const PLANT_KNOWLEDGE = `
     常见宿舍绿植养护要点（用于约束回答，使其具体、不过度泛化）：
     - 绿萝：喜半阴、怕暴晒；怕积水烂根，也怕长期干旱；黄叶常见原因是浇水过多、光照不当或新环境适应期。严重黄叶时应控水、通风、给散射光。
@@ -264,31 +261,46 @@
     bindChips(plantChips, (v) => (selectedPlant = v));
     bindChips(symptomChips, (v) => (selectedSymptom = v));
 
+    // 适配硅基流动的 API 请求函数（带自动重试机制）
     async function callQwen(prompt) {
-      const res = await fetch(API_URL, {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${API_KEY}`,
-        },
-        body: JSON.stringify({
-          model: "qwen-turbo",
-          input: {
-            messages: [{ role: "user", content: prompt }],
-          },
-          parameters: { result_format: "message" },
-        }),
-      });
-      if (!res.ok) {
-        throw new Error("API 请求失败：" + res.status);
+      const API_URL = "https://api.siliconflow.cn/v1/chat/completions";
+      const MODEL_NAME = "Qwen/Qwen2.5-7B-Instruct";
+      const maxRetries = 3;
+
+      for (let i = 0; i < maxRetries; i++) {
+        try {
+          const res = await fetch(API_URL, {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json",
+              "Authorization": `Bearer ${API_KEY}`,
+            },
+            body: JSON.stringify({
+              model: MODEL_NAME,
+              messages: [{ role: "user", content: prompt }],
+            }),
+          });
+
+          if (res.status === 429) {
+            // 触发限流，等待后重试
+            await new Promise((r) => setTimeout(r, (i + 1) * 3000));
+            continue;
+          }
+
+          if (!res.ok) {
+            throw new Error("API 请求失败：" + res.status);
+          }
+
+          const data = await res.json();
+          const text = data?.choices?.[0]?.message?.content ?? "";
+          if (!text) throw new Error("API 返回内容为空");
+          return text.trim();
+          
+        } catch (err) {
+          if (i === maxRetries - 1) throw err;
+          await new Promise((r) => setTimeout(r, (i + 1) * 3000));
+        }
       }
-      const data = await res.json();
-      const text =
-        data?.output?.choices?.[0]?.message?.content ??
-        data?.output?.text ??
-        "";
-      if (!text) throw new Error("API 返回内容为空");
-      return text.trim();
     }
 
     function parseDiagnosis(text) {
